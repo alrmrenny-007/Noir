@@ -8,6 +8,10 @@ const ensure = () =>
   ready ||
   (ready = (async () => {
     await sql`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT, provider TEXT DEFAULT 'email', created_at TIMESTAMPTZ DEFAULT now())`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar INT DEFAULT 0`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS size_pref TEXT`;
     await sql`CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, tx_ref TEXT UNIQUE NOT NULL, user_id INT, email TEXT, items JSONB, amount NUMERIC, currency TEXT, address TEXT, status TEXT DEFAULT 'pending', created_at TIMESTAMPTZ DEFAULT now())`;
   })().catch((e) => {
     ready = null;
@@ -35,7 +39,7 @@ async function getUser(req) {
     const t = cookies(req).rw_session;
     if (!t) return null;
     const { payload } = await jwtVerify(t, key());
-    const r = await sql`SELECT id, name, email FROM users WHERE id = ${payload.uid}`;
+    const r = await sql`SELECT * FROM users WHERE id = ${payload.uid}`;
     return r[0] || null;
   } catch (e) {
     return null;
